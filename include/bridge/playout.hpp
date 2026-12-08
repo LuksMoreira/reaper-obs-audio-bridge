@@ -11,7 +11,7 @@ class Playout {
     LONG generation_ = -1;
     bool primed_{};
     StereoFrame a_{}, b_{};
-    double phase_{}, correction_{};
+    double phase_{}, correction_{}, integral_{}, filteredError_{};
     unsigned fade_{};
 public:
     Playout(Ipc& ipc, unsigned target) : ipc_(ipc), target_(target) {}
@@ -20,7 +20,8 @@ public:
         auto* shared = ipc_.get();
         const LONG generation = load(shared->generation);
         if (generation != generation_) {
-            generation_ = generation; ipc_.trim(0); primed_ = false; phase_ = 0; correction_ = 0;
+            generation_ = generation; ipc_.trim(0); primed_ = false; phase_ = 0;
+            correction_ = integral_ = filteredError_ = 0;
         }
         const auto queued = ipc_.available();
         // Bound latency after pauses/overload, with enough headroom for host blocks.
@@ -31,10 +32,15 @@ public:
             }
             ipc_.popFrame(a_); ipc_.popFrame(b_); phase_ = 0; fade_ = 0; primed_ = true;
         }
-        // Occupancy servo limited to +/-1000 ppm and 5 ppm per render call.
-        // Queue includes the next render quantum; target is residual headroom.
-        const double error = double(ipc_.available()) - double(target_ + n);
-        const double desired = std::clamp(error * 0.000001, -.001, .001);
+        // PI servo accounts for block-size sawtooth and retains steady-state drift
+        // correction even when occupancy reaches target. Filter over ~100ms.
+        const double dt = double(n) / 48000.;
+        const auto hostBlock = std::clamp(load(shared->observedBlock), LONG(1), capacity);
+        const double desiredQueue = target_ + (std::max(double(n), double(hostBlock)) + n) * .5;
+        const double error = double(ipc_.available()) - desiredQueue;
+        filteredError_ += std::min(1., dt / .1) * (error - filteredError_);
+        integral_ = std::clamp(integral_ + filteredError_ * .000002 * dt, -.001, .001);
+        const double desired = std::clamp(filteredError_ * .000008 + integral_, -.001, .001);
         correction_ += std::clamp(desired - correction_, -.000005, .000005);
         const double ratio = 1.0 + correction_;
         for (unsigned i = 0; i < n; ++i) {

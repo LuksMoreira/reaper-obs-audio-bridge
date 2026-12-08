@@ -22,7 +22,7 @@ struct alignas(64) Shared {
     LONG signature, version, bytes, rate;
     alignas(64) volatile LONG producer;
     volatile LONG generation;
-    volatile LONG observedRate, observedMode, bypass;
+    volatile LONG observedRate, observedMode, bypass, observedBlock;
     alignas(64) volatile LONG consumer;
     alignas(64) volatile LONG write;
     alignas(64) volatile LONG read;
@@ -115,6 +115,7 @@ public:
         return (std::min)(static_cast<std::uint32_t>(capacity), w - r);
     }
     template<class Sample> bool pushPlanar(const Sample* left, const Sample* right, std::uint32_t n, bool silentLeft = false, bool silentRight = false) noexcept {
+        InterlockedExchange(&p_->observedBlock, static_cast<LONG>(n));
         const auto w = static_cast<std::uint32_t>(load(p_->write));
         const auto r = static_cast<std::uint32_t>(load(p_->read));
         if (n > capacity || w - r > capacity || n > capacity - (w - r)) {

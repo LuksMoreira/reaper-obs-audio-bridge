@@ -61,6 +61,27 @@ int wmain(int argc, wchar_t** argv) {
         consumer.trim(0);
         playout.render(out, 64); playout.render(out, 64);
         for (float f : out) check(f == 0.f);
+        // Deterministic virtual clocks: +/-500ppm for 60 seconds each, without
+        // device/sleep jitter. Excludes startup and counts any later starvation.
+        for (double drift : {-.0005, .0005}) {
+            consumer.trim(0);
+            InterlockedIncrement(&consumer.get()->generation);
+            bridge::Playout clocked(consumer, 128);
+            float rendered[256]; clocked.render(rendered, 128);
+            double producerPhase{};
+            LONG64 baseline{};
+            for (int tick = 0; tick < 22500; ++tick) {
+                producerPhase += 128 * (1 + drift);
+                while (producerPhase >= 128) {
+                    check(producer.pushPlanar(block.data(), block.data(), 128));
+                    producerPhase -= 128;
+                }
+                clocked.render(rendered, 128);
+                if (tick == 1000) baseline = bridge::load64(consumer.get()->missing);
+            }
+            check(bridge::load64(consumer.get()->missing) == baseline);
+            check(std::abs(clocked.ppm() - drift * 1e6) < 150);
+        }
         std::cout << "IPC two-process, crash recovery, wrap, full queue and playout checks passed\n";
         return 0;
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
