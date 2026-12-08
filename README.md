@@ -65,4 +65,4 @@ No OBS adicione **Captura de entrada de áudio**, escolhendo o lado de **captura
 - Diagnóstico de fila, perdas, silêncio, skips, relógio e correção em ppm. Percentis, tempo de callback e CPU/RAM ainda não medidos. Contadores incluem espera inicial.
 - Callback do emissor não aloca nem espera. Receptor usa uma thread de render e uma de diagnóstico. Sob sobrecarga ainda podem ocorrer cortes; não há garantia de latência total.
 
-Veja [uso, diagnóstico e medição](docs/usage.md), [estado da implementação](docs/status.md) e [licenças](THIRD_PARTY_NOTICES.md). O repositório é público e pode ser clonado em outro computador sem autenticação.
+Veja [uso, diagnóstico e medição](docs/usage.md), [validação realizada](docs/validation.md), [estado da implementação](docs/status.md) e [licenças](THIRD_PARTY_NOTICES.md). O repositório é público e pode ser clonado em outro computador sem autenticação.

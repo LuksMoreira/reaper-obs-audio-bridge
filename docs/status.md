@@ -6,4 +6,4 @@ Ainda precisam de validação nesta máquina: áudio Reaper→cabo→OBS→fones
 
 Futuros incrementos: reconexão automática do endpoint, fade de saída/crossfade em perdas, percentis e tempo de callback, resampler de maior qualidade caso medições justifiquem. Rede fica para depois. Driver próprio só será considerado se o cabo existente se mostrar insuficiente por medição.
 
-Os documentos architecture.md e plan.md preservam o desenho inicial; este arquivo e README descrevem o estágio implementado. Detalhes ainda planejados no desenho inicial (handshake dinâmico, múltiplos formatos e métricas completas) não devem ser lidos como funcionalidades já entregues.
+Veja [validação realizada](validation.md) para separar testes aprovados de verificações físicas pendentes. O plano preserva etapas futuras; handshake dinâmico, múltiplos formatos e métricas completas não são funcionalidades entregues.

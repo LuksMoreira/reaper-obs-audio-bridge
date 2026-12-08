@@ -1,6 +1,6 @@
 # Arquitetura e limites
 
-**Nota 0.2.0:** este é o desenho inicial. Consulte [estado atual](status.md): IPC, VST3 e WASAPI já implementados com formato fixo 48 kHz, sem handshake de mudança de formato; reconexão do endpoint e parte das métricas permanecem planejadas. Capacidade física do protótipo: 16384 frames, 128 KiB de payload, sem impor essa ocupação como atraso.
+**Protótipo 0.2.0:** IPC, VST3 e WASAPI implementados com formato fixo 48 kHz, sem mudança dinâmica de formato. Itens descritos como próximos passos continuam pendentes; veja [estado atual](status.md).
 
 ## Emissor VST3
 
@@ -8,25 +8,25 @@ Windows x64, estéreo float32, 48 kHz como primeiro formato (validar também 44,
 
 No callback: somente cópia/conversão limitada e operações atômicas previamente validadas. Sem alocação, locks, espera, arquivo, log, COM, socket, criação de mapping ou reconexão. Pré-alocar e mapear fora do callback; não desmontar memória enquanto um callback a usa. Tocar páginas previamente reduz page faults, mas não elimina todas as causas de atraso do sistema.
 
-## Transporte local a implementar
+## Transporte local implementado
 
-Um produtor e um consumidor por stream. Mapping Windows `Local\...` com ACL restrita ao usuário, identificador de instância e sessão; rejeitar segundo consumidor/produtor. Cabeçalho de layout fixo: magic, versão major/minor, tamanho, formato, capacidade em frames, geração, índices alinhados, contadores e heartbeat. Validar tamanhos, overflow aritmético e formato antes de acessar payload. Não transmitir ponteiros ou objetos STL.
+Um produtor e um consumidor por stream. Mapping Windows `Local\...` com ACL restrita ao usuário e namespace da sessão; rejeita segundo consumidor/produtor vivo. Cabeçalho fixo: magic, versão, tamanho, taxa, PIDs, geração, índices alinhados, contadores, heartbeat e observações do host. Capacidade estéreo float32 fixa no protocolo v1. Não transmite ponteiros ou objetos STL. Mutex de setup com timeout existe somente fora do callback. PID morto pode ser recuperado ao anexar; PID reutilizado por outro processo vivo causa recusa conservadora, não takeover.
 
-O núcleo C++ existente é intraprocesso. Para IPC usar layout de inteiros com alinhamento explícito e operações Interlocked adequadas no Windows x64, com contrato de ordenação publicado; não supor que `std::atomic` seja uma ABI IPC portável. Documentar offsets e testar dois processos antes de ligar ao áudio.
+O núcleo `spsc_ring.hpp` é intraprocesso. O IPC em `ipc.hpp` usa inteiros Windows LONG/LONG64 alinhados e operações Interlocked, com barreira completa nas publicações/leituras. Produtor copia payload antes de publicar write; consumidor termina cópia antes de publicar read. Nunca confunde `std::atomic` com uma ABI IPC portável. Todos os acessos concorrentes a índices/contadores usam Interlocked. É contrato Windows x64, não protocolo multiplataforma.
 
-Capacidade física limitada (por exemplo 2048 frames estéreo = 16 KiB de payload), com ocupação alvo ajustável inicialmente 64/128/256 frames. Capacidade máxima não é atraso desejado. 64 frames a 48 kHz representam 1,33 ms, 128 = 2,67 ms e 256 = 5,33 ms **apenas de ocupação da fila**, sem contar outras etapas.
+Capacidade física limitada a 16384 frames estéreo = 128 KiB de payload, com alvo ajustável de 64 a 4096 frames, padrão 128. Capacidade máxima não é atraso desejado. 64 frames a 48 kHz representam 1,33 ms, 128 = 2,67 ms e 256 = 5,33 ms **apenas de ocupação alvo**, sem contar outras etapas. O controlador também considera os blocos do host e render: ocupação real oscila acima do alvo residual.
 
-Fila cheia: descartar bloco novo inteiro e contabilizar frames descartados; o produtor nunca modifica o índice pertencente ao consumidor. O consumidor pode descartar backlog próprio para alcançar dados recentes, registrando descontinuidade e aplicando fade curto. Não sobrescrever slots ainda em leitura. Fila vazia: completar com silêncio e contar frames ausentes. Políticas de fade e recuperação ainda não estão no scaffold.
+Fila cheia: descarta bloco novo inteiro e contabiliza frames descartados; o produtor nunca modifica o índice do consumidor nem sobrescreve slots em leitura. O consumidor descarta backlog próprio quando excede o limite, registra skip e aplica fade de entrada de 64 frames ao rebufferizar. Fila vazia: silêncio e contador missing. Fade de saída/crossfade de perdas ainda não implementado; cortes podem ser audíveis.
 
-Receptor parado/ausente: produtor permanece limitado e nunca aguarda. No retorno, consumidor descarta backlog anterior antes de iniciar; não reproduzir áudio antigo. Heartbeat é diagnóstico, não mecanismo de exclusão mútua. Reinícios, mudanças de sample rate e redimensionamento usam nova geração e handshake fora do callback; não zerar índices compartilhados durante atividade. OBS fechado não necessariamente para o receptor: detectar também estado do endpoint e evitar acumulação.
+Receptor parado/ausente: produtor permanece limitado e nunca aguarda. Consumidor descarta backlog ao anexar e ao observar nova geração do emissor. Heartbeat é diagnóstico, não mecanismo de exclusão mútua. Reinício do emissor incrementa geração sem zerar índices; mudança de taxa/capacidade exige outro protocolo e não existe nesta versão. OBS fechado não para necessariamente o receptor: ele continua drenando para o cabo, sem saber se OBS está capturando. Falha de endpoint retorna erro e encerra o receptor; reconexão automática está pendente.
 
 ## Receptor e relógios
 
-Um processo nativo pequeno com thread de áudio event-driven. Enumerar explicitamente endpoints WASAPI e salvar ID; não mudar dispositivo padrão. Consultar `IAudioClient3` para formato e períodos suportados e tentar o menor período válido. Oferecer fallback explícito, com período real exibido. Shared mode facilita coexistência; exclusive pode falhar se outro cliente ocupar o endpoint e não é padrão presumido. Menor período aumenta wakeups/CPU: medir nesta máquina.
+Um processo nativo com thread de áudio event-driven e thread de diagnóstico. Enumera endpoints WASAPI, exige ID explícito e não muda dispositivo padrão. Usa `IAudioClient3`, valida estéreo float32 48 kHz shared, consulta períodos e tenta o mínimo válido (ou `--period`). Mostra período/buffer reais. Falha de abertura não tenta fallback; usuário pode selecionar outro período válido explicitamente. Exclusive não implementado. Menor período aumenta wakeups/CPU: medir nesta máquina.
 
 O receptor escreve no lado de reprodução do cabo; o OBS captura o lado de gravação correspondente. Nunca escrever diretamente num endpoint de captura. Sem cabo/driver próprio a rota proposta está incompleta. Captura por aplicativo/loopback não cria endpoint independente e pode depender da rota de reprodução; deve ser apenas experimento separado, sem promessa de substituir o cabo.
 
-Relógio de áudio do Reaper e clock de render do endpoint podem divergir. Registrar ocupação e sua inclinação, frames produzidos/consumidos, QPC, frequência e posição de `IAudioClock`; estimar drift em ppm. Implementar resampling adaptativo no receptor, com limites e slew suaves, antes de exigir estabilidade prolongada. Mesmo 48 kHz em ambos não garante clocks idênticos. Evitar corrigir drift somente com drops periódicos audíveis.
+Relógios de áudio Reaper/endpoint podem divergir mesmo a 48 kHz. O receptor usa servo PI de ocupação filtrada, limitado a ±1000 ppm e slew de 5 ppm por chamada, com interpolação linear. Registra frames, posição/frequência/QPC do IAudioClock e correção aplicada; correção não equivale a medição direta do drift. Testes de relógios virtuais exercitam ±500 ppm, mas dispositivos reais e qualidade musical ainda precisam de validação prolongada. Não depende somente de drops para corrigir pequenas diferenças de clock.
 
 ## Orçamento e medição
 
