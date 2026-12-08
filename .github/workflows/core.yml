@@ -1,10 +1,26 @@
-name: Core transport tests
+name: Windows prototype
 on: [push, pull_request, workflow_dispatch]
 jobs:
   core:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S . -B build
+      - run: cmake -S . -B build -A x64
       - run: cmake --build build --config Release
       - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Receiver CLI smoke test (no audio stream opened)
+        run: build/Release/bridge-receiver.exe --help
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package | Out-Null
+          Copy-Item build/Release/bridge-receiver.exe package/
+          Copy-Item build/VST3/Release/ReaperObsBridge.vst3 package/ -Recurse
+          Copy-Item README.md,LICENSE,THIRD_PARTY_NOTICES.md package/
+          Copy-Item docs package/ -Recurse
+          Copy-Item build/_deps/vst3sdk-src/LICENSE.txt package/VST3-SDK-LICENSE.txt
+          Compress-Archive package/* ReaperObsBridge-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReaperObsBridge-windows-x64
+          path: ReaperObsBridge-windows-x64.zip
