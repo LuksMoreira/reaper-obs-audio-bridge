@@ -11,7 +11,7 @@ Media Technologies GmbH. Não há afiliação ou certificação pela Steinberg.
 
 Windows SDK, WASAPI e MMCSS são interfaces do Windows; não são redistribuídos
 como drivers pelo projeto. Build Windows usa runtime MSVC estático conforme
-configuração do SDK VST3; confirmar a dependência no binário gerado antes de
+configuração explícita do projeto e do SDK VST3; confirmar a dependência no binário gerado antes de
 distribuição fora do protótipo.
 
 Nenhum cabo/driver virtual de terceiros está incluído. A licença, instalação,

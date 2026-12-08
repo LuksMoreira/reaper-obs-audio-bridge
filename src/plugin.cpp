@@ -46,6 +46,11 @@ public:
             else if (out[c] != in[c]) std::copy_n(in[c], n, out[c]);
         }
         // Unsupported rates and offline renders remain transparent, without transmission.
+        if (ipc_.get()) {
+            InterlockedExchange(&ipc_.get()->observedRate, LONG(processSetup.sampleRate));
+            InterlockedExchange(&ipc_.get()->observedMode, data.processMode);
+            InterlockedExchange(&ipc_.get()->bypass, bypass_);
+        }
         if (ipc_.get() && !bypass_ && processSetup.sampleRate == 48000.0 && data.processMode == kRealtime)
             ipc_.pushPlanar(in[0], in[1], n, flags & 1, flags & 2);
     }

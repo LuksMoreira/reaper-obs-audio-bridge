@@ -122,7 +122,8 @@ int wmain(int argc, wchar_t** argv) {
                 const auto low = queueMin.exchange(bridge::capacity), high = queueMax.exchange(0);
                 std::cout << "queue=" << queued << " [" << low << "," << high << "] drop=" << bridge::load64(s->dropped)
                           << " missing=" << bridge::load64(s->missing) << " skip=" << bridge::load64(s->skipped)
-                          << " correction=" << correction.load() << "ppm producer=" << bridge::load(s->producer) << '\n';
+                          << " correction=" << correction.load() << "ppm producer=" << bridge::load(s->producer)
+                          << " host-rate=" << bridge::load(s->observedRate) << " mode=" << bridge::load(s->observedMode) << " bypass=" << bridge::load(s->bypass) << '\n';
                 if (csv) csv << ++elapsed << ',' << queued << ',' << low << ',' << high << ',' << bridge::load64(s->produced) << ',' << bridge::load64(s->consumed) << ','
                     << bridge::load64(s->dropped) << ',' << bridge::load64(s->missing) << ',' << bridge::load64(s->skipped) << ',' << correction.load() << ','
                     << clockPosition.load() << ',' << frequency << ',' << clockQpc.load() << ',' << paddingDiagnostic.load() << ',' << bridge::load(s->producer) << ',' << bridge::load64(s->heartbeat) << '\n';

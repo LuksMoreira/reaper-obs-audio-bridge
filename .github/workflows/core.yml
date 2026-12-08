@@ -6,7 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -A x64
-      - run: cmake --build build --config Release
+      - run: cmake --build build --config Release --target ReaperObsBridge bridge-receiver ipc_test ring_test plugin_test
       - run: ctest --test-dir build -C Release --output-on-failure
       - name: Receiver CLI smoke test (no audio stream opened)
         run: build/Release/bridge-receiver.exe --help

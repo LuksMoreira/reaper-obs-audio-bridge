@@ -22,6 +22,7 @@ struct alignas(64) Shared {
     LONG signature, version, bytes, rate;
     alignas(64) volatile LONG producer;
     volatile LONG generation;
+    volatile LONG observedRate, observedMode, bypass;
     alignas(64) volatile LONG consumer;
     alignas(64) volatile LONG write;
     alignas(64) volatile LONG read;

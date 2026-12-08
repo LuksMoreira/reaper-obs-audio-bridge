@@ -1,5 +1,7 @@
 # Arquitetura e limites
 
+**Nota 0.2.0:** este é o desenho inicial. Consulte [estado atual](status.md): IPC, VST3 e WASAPI já implementados com formato fixo 48 kHz, sem handshake de mudança de formato; reconexão do endpoint e parte das métricas permanecem planejadas. Capacidade física do protótipo: 16384 frames, 128 KiB de payload, sem impor essa ocupação como atraso.
+
 ## Emissor VST3
 
 Windows x64, estéreo float32, 48 kHz como primeiro formato (validar também 44,1 kHz depois). Preservar áudio de entrada na saída; a captura da ponte não deve impedir o Reaper de processar quando o receptor desaparecer. Tratar buffers variáveis, canais silenciosos, ativação/desativação, bypass, precisão float64 por conversão limitada e render offline: não transmitir renders acelerados como áudio ao vivo.

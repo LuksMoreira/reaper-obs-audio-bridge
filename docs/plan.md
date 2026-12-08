@@ -1,5 +1,7 @@
 # Plano de implementação
 
+**Atualização 0.2.0:** itens de software 1–4 e servo experimental do item 5 implementados. Consulte [estado atual](status.md). Os gates de áudio real, desempenho e compatibilidade não estão comprovados por implementação ou CI sintético.
+
 1. **Núcleo (scaffold atual):** SPSC limitada intraprocesso e testes. Obter execução CI verde e medir concorrência, sem alegar áudio funcionando.
 2. **IPC Windows:** mapping, ACL, layout versionado, Interlocked, handshake e executáveis sintéticos produtor/consumidor. Testar wrap, formatos inválidos, consumidor morto, reinícios e isolamento entre sessões. Gate: memória limitada e nenhum bloqueio no produtor.
 3. **VST3:** fixar commit do SDK oficial e revisar licença/avisos dessa revisão; implementar efeito transparente no master, parâmetros mínimos, estado e lifecycle. Validar com validator do SDK e Reaper, incluindo render offline, bypass, silêncio, blocos variáveis e duas instâncias. Gate: áudio do host preservado mesmo sem receptor.
@@ -11,4 +13,4 @@
 
 ## Fora do escopo inicial
 
-Plugin nativo OBS, instalador de driver, rede, UI pesada e garantia de compatibilidade universal. Nenhum dos itens 2–8 está implementado neste commit.
+Plugin nativo OBS, instalador de driver, rede, UI pesada e garantia de compatibilidade universal. O estado acima atualiza o plano inicial; medições e validações físicas continuam pendentes.
