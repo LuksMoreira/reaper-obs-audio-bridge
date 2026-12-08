@@ -30,6 +30,7 @@ public:
         return AudioEffect::setBusArrangements(ins, ni, outs, no);
     }
     tresult PLUGIN_API canProcessSampleSize(int32 size) override { return size == kSample32 || size == kSample64 ? kResultTrue : kResultFalse; }
+    tresult PLUGIN_API setProcessing(TBool) override { return kResultOk; }
     tresult PLUGIN_API setActive(TBool active) override {
         if (active) {
             // Failure to attach must never prevent host audio from passing through.

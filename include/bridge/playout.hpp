@@ -36,7 +36,7 @@ public:
         // correction even when occupancy reaches target. Filter over ~100ms.
         const double dt = double(n) / 48000.;
         const auto hostBlock = std::clamp(load(shared->observedBlock), LONG(1), capacity);
-        const double desiredQueue = target_ + (std::max(double(n), double(hostBlock)) + n) * .5;
+        const double desiredQueue = target_ + std::max(double(n), double(hostBlock)) * .5 + n;
         const double error = double(ipc_.available()) - desiredQueue;
         filteredError_ += std::min(1., dt / .1) * (error - filteredError_);
         integral_ = std::clamp(integral_ + filteredError_ * .000002 * dt, -.001, .001);

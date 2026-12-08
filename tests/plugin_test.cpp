@@ -1,8 +1,11 @@
 // Exercise the same processor implementation through VST3 calls, without hardware.
 #include "../src/plugin.cpp"
 #include <iostream>
+#include <source_location>
 
-void check(bool ok) { if (!ok) throw std::runtime_error("VST3 processor assertion failed"); }
+void check(bool ok, const std::source_location where = std::source_location::current()) {
+    if (!ok) throw std::runtime_error("VST3 processor assertion failed at line " + std::to_string(where.line()));
+}
 int main() {
     try {
         bridge::Ipc receiver; receiver.open(false);

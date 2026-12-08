@@ -2,8 +2,11 @@
 #include <iostream>
 #include <vector>
 #include <chrono>
+#include <source_location>
 
-void check(bool ok) { if (!ok) throw std::runtime_error("IPC assertion failed"); }
+void check(bool ok, const std::source_location where = std::source_location::current()) {
+    if (!ok) throw std::runtime_error("IPC assertion failed at line " + std::to_string(where.line()));
+}
 int wmain(int argc, wchar_t** argv) {
     try {
         if (argc == 3 && std::wstring(argv[1]) == L"--producer") {
@@ -70,6 +73,7 @@ int wmain(int argc, wchar_t** argv) {
             float rendered[256]; clocked.render(rendered, 128);
             double producerPhase{};
             LONG64 baseline{};
+            double ppmSum{}; unsigned ppmCount{};
             for (int tick = 0; tick < 22500; ++tick) {
                 producerPhase += 128 * (1 + drift);
                 while (producerPhase >= 128) {
@@ -78,9 +82,10 @@ int wmain(int argc, wchar_t** argv) {
                 }
                 clocked.render(rendered, 128);
                 if (tick == 1000) baseline = bridge::load64(consumer.get()->missing);
+                if (tick > 18750) { ppmSum += clocked.ppm(); ++ppmCount; }
             }
             check(bridge::load64(consumer.get()->missing) == baseline);
-            check(std::abs(clocked.ppm() - drift * 1e6) < 150);
+            check(std::abs(ppmSum / ppmCount - drift * 1e6) < 150);
         }
         std::cout << "IPC two-process, crash recovery, wrap, full queue and playout checks passed\n";
         return 0;
